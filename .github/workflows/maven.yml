@@ -36,6 +36,6 @@ jobs:
         server-password: MAVEN_PASSWORD
     - name: test env
       # deploy only for pushes on develop and master, et verify for PRs
-      run: echo ${{ toJSON(env) }}
+      run: echo "${{ toJSON(env) }}"
       env:
         mavenTarget: ${{ github.event_name == 'push' && env.prepareRelease == false && 'deploy' || 'verify' }}
