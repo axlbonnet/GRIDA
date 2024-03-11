@@ -10,13 +10,13 @@ name: Java CI with Maven
 
 on:
   push:
-    branches: [ develop, master ]
+    branches: [ testci, develop, master ]
     paths-ignore:
       - 'README.md'
   pull_request:
     branches: develop
 env:
-  isProduction: ${{ github.event_name == 'push' && github.ref_name == 'master' }}
+  isProduction: ${{ github.event_name == 'push' && github.ref_name == 'testci' }}
   prepareRelease: ${{ github.event_name == 'push' && github.ref_name == 'develop' && contains(github.event.head_commit.message, 'prepare release') }}
 
 jobs:
@@ -34,22 +34,8 @@ jobs:
         server-id: ${{ (env.isProduction == true && 'creatis-releases') || 'creatis-snapshots' }}
         server-username: MAVEN_USERNAME
         server-password: MAVEN_PASSWORD
-    - name: Build with Maven
+    - name: test env
       # deploy only for pushes on develop and master, et verify for PRs
-      run: mvn -B clean ${{ env.mavenTarget }}
+      run: echo ${{ toJSON(env) }}
       env:
-        MAVEN_USERNAME: github
-        MAVEN_PASSWORD: ${{ secrets.NEXUS_PSW }}
         mavenTarget: ${{ github.event_name == 'push' && env.prepareRelease == false && 'deploy' || 'verify' }}
-    - name: Publish Test Report
-      uses: mikepenz/action-junit-report@v3
-      with:
-        commit: ${{github.event.workflow_run.head_sha}}
-        report_paths: '**/target/*-reports/TEST-*.xml'
-        detailed_summary: true
-        include_passed: true
-
-    # Optional: Uploads the full dependency graph to GitHub to improve the quality of Dependabot alerts this repository can receive
-    - name: Update dependency graph
-      uses: advanced-security/maven-dependency-submission-action@v4.0.2
-      if: github.event_name != 'pull_request'
