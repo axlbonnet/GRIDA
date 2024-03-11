@@ -18,6 +18,8 @@ on:
 env:
   isProduction: ${{ github.event_name == 'push' && github.ref_name == 'testci' }}
   prepareRelease: ${{ github.event_name == 'push' && github.ref_name == 'develop' && contains(github.event.head_commit.message, 'prepare release') }}
+  test1 : aaaa
+  test2: ${{ env.aaaa }}bbbbbb
 
 jobs:
   build:
@@ -31,11 +33,11 @@ jobs:
         java-version: '11'
         distribution: 'temurin'
         cache: maven
-        server-id: ${{ (env.isProduction == true && 'creatis-releases') || 'creatis-snapshots' }}
+        server-id: ${{ (fromJSON(env.isProduction) && 'creatis-releases') || 'creatis-snapshots' }}
         server-username: MAVEN_USERNAME
         server-password: MAVEN_PASSWORD
     - name: test env
       # deploy only for pushes on develop and master, et verify for PRs
       run: echo "${{ toJSON(env) }}"
       env:
-        mavenTarget: ${{ github.event_name == 'push' && env.prepareRelease == false && 'deploy' || 'verify' }}
+        mavenTarget: ${{ github.event_name == 'push' && ! fromJSON(env.prepareRelease) && 'deploy' || 'verify' }}
